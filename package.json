@@ -1,0 +1,31 @@
+{
+  "name": "ember-x32-bridge",
+  "version": "1.0.0",
+  "description": "Bridge Calrec Brio Ember+ parameters to Behringer X32/M32 OSC faders for REMI sports broadcasting, with a web GUI for mapping.",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "dist/src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "sim": "node dist/src/index.js --sim",
+    "test": "tsc -p tsconfig.json --noEmit && vitest run",
+    "verify:ui": "node test/verify-ui.mjs"
+  },
+  "dependencies": {
+    "emberplus-connection": "^0.3.2-0",
+    "express": "^5.1.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.5.0",
+    "playwright": "^1.55.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.0.0"
+  }
+}

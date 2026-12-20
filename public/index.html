@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember+ / X32 Bridge</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2314171a'/><rect x='3' y='3' width='2' height='10' fill='%238a939c'/><rect x='11' y='3' width='2' height='10' fill='%238a939c'/><rect x='2' y='6' width='4' height='2' fill='%23d7dde2'/><rect x='10' y='9' width='4' height='2' fill='%23d7dde2'/></svg>">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-name">Ember+ / X32 Bridge</span><span class="brand-ver mono" id="ver"></span></div>
+  <div class="pills">
+    <div class="pill" id="pill-ember" data-state="disconnected" title="Calrec Brio Ember+ provider"><span class="dot"></span><span class="pill-k">BRIO</span><span class="pill-v mono" id="pill-ember-v"></span></div>
+    <div class="pill" id="pill-x32" data-state="disconnected" title="Behringer X32 / M32 OSC"><span class="dot"></span><span class="pill-k">X32</span><span class="pill-v mono" id="pill-x32-v"></span></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="arm" id="btn-arm" data-armed="false" title="Master ARMED / BYPASS"><span class="dot"></span><span id="arm-label">BYPASS</span></button>
+  <div class="actions">
+    <button id="btn-import" title="Import showfile JSON">Import</button>
+    <input type="file" id="file-import" accept="application/json,.json" hidden>
+    <button id="btn-export" title="Export showfile JSON">Export</button>
+    <button id="btn-settings" title="Connections">Settings</button>
+    <button id="btn-sim" title="Simulator" hidden>Simulator</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel mappings">
+    <div class="panel-head">
+      <h2>Mappings <span class="count mono" id="map-count"></span></h2>
+      <div class="actions">
+        <button id="btn-browse" title="Live Ember+ tree browser">Ember+ Tree</button>
+        <button id="btn-add" class="primary">Add Mapping</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="map-table">
+        <thead>
+          <tr>
+            <th class="c-en">On</th>
+            <th class="c-src">Source (Ember+)</th>
+            <th class="c-mode">Mode</th>
+            <th class="c-tgt">Target (X32)</th>
+            <th class="c-par">Parameters</th>
+            <th class="c-test">Test</th>
+            <th class="c-act"></th>
+          </tr>
+        </thead>
+        <tbody id="map-body"></tbody>
+      </table>
+      <div class="empty mono" id="map-empty" hidden></div>
+    </div>
+  </section>
+
+  <section class="panel log">
+    <div class="panel-head"><h2>Event Log</h2><button id="btn-log-clear" title="Clear view">Clear</button></div>
+    <div class="log-body mono" id="log-body"></div>
+  </section>
+</main>
+
+<aside class="drawer" id="sim-drawer" hidden>
+  <div class="panel-head"><h2>Simulator <span class="tag mono">Brio</span></h2><button id="sim-close" title="Close" aria-label="Close"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+  <div class="sim-body" id="sim-body"></div>
+</aside>
+
+<dialog id="dlg-edit" class="modal">
+  <form method="dialog" id="form-edit">
+    <div class="modal-head"><h2 id="edit-title">Mapping</h2><button type="button" class="icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+    <div class="grid">
+      <label class="fld span2"><span>Name</span><input name="name" maxlength="100" autocomplete="off"></label>
+      <label class="fld span2"><span>Source Path</span><div class="row"><input name="path" class="mono" autocomplete="off" spellcheck="false" required><button type="button" id="edit-browse">Browse</button></div></label>
+      <label class="fld"><span>Value Mode</span><select name="valueMode"><option value="auto">Auto</option><option value="db">dB</option><option value="float">Float</option><option value="bool">Bool</option><option value="raw">Raw</option></select></label>
+      <label class="fld"><span>Mode</span><select name="mode"><option value="gate">Gate (Open / Close)</option><option value="follow">Follow (Proportional)</option><option value="mute">Mute Follow</option></select></label>
+      <label class="fld"><span>Target</span><select name="ttype"></select></label>
+      <label class="fld"><span>Index</span><select name="tindex"></select></label>
+      <label class="fld" id="fld-send"><span>Send Bus</span><select name="tsend"></select></label>
+      <label class="fld chk"><span>Enabled</span><input type="checkbox" name="enabled"></label>
+    </div>
+
+    <fieldset class="grp" data-grp="gate">
+      <legend>Gate</legend>
+      <div class="grid">
+        <label class="fld"><span>Open Threshold <em>dB</em></span><input type="number" step="0.5" name="g_openThresholdDb"></label>
+        <label class="fld"><span>Hysteresis <em>dB</em></span><input type="number" step="0.5" min="0" name="g_hysteresisDb"></label>
+        <label class="fld"><span>Hold <em>ms</em></span><input type="number" step="10" min="0" name="g_holdMs"></label>
+        <label class="fld"><span>Open Level <em>dB</em></span><input type="number" step="0.5" name="g_openLevelDb"></label>
+        <label class="fld"><span>Closed Level <em>dB</em></span><input type="number" step="0.5" name="g_closedLevelDb"></label>
+        <label class="fld"><span>Fade In <em>ms</em></span><input type="number" step="10" min="0" name="g_fadeInMs"></label>
+        <label class="fld"><span>Fade Out <em>ms</em></span><input type="number" step="10" min="0" name="g_fadeOutMs"></label>
+        <label class="fld chk"><span>Control Mute</span><input type="checkbox" name="g_controlMute"></label>
+        <label class="fld chk"><span>Invert</span><input type="checkbox" name="g_invert"></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="grp" data-grp="follow">
+      <legend>Follow</legend>
+      <div class="grid">
+        <label class="fld"><span>Offset <em>dB</em></span><input type="number" step="0.5" name="f_offsetDb"></label>
+        <label class="fld"><span>Min <em>dB</em></span><input type="number" step="0.5" name="f_minDb"></label>
+        <label class="fld"><span>Max <em>dB</em></span><input type="number" step="0.5" name="f_maxDb"></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="grp" data-grp="mute">
+      <legend>Mute</legend>
+      <div class="grid">
+        <label class="fld"><span>Open Threshold <em>dB</em></span><input type="number" step="0.5" name="m_openThresholdDb"></label>
+        <label class="fld"><span>Hysteresis <em>dB</em></span><input type="number" step="0.5" min="0" name="m_hysteresisDb"></label>
+        <label class="fld"><span>Hold <em>ms</em></span><input type="number" step="10" min="0" name="m_holdMs"></label>
+        <label class="fld chk"><span>Invert</span><input type="checkbox" name="m_invert"></label>
+      </div>
+    </fieldset>
+    <div class="err mono" id="edit-err" hidden></div>
+    <div class="modal-foot"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-tree" class="modal wide">
+  <div class="modal-head"><h2>Ember+ Tree</h2><div class="row"><span class="pill small" id="tree-conn" data-state="disconnected"><span class="dot"></span><span class="pill-v mono" id="tree-conn-v"></span></span><button type="button" class="icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6"/></svg></button></div></div>
+  <div class="tree-tools"><input id="tree-manual" class="mono" aria-label="Path" spellcheck="false" autocomplete="off"><button id="tree-manual-use">Use Path</button><button id="tree-refresh" title="Reload root">Refresh</button></div>
+  <div class="tree mono" id="tree"></div>
+  <div class="err mono" id="tree-err" hidden></div>
+</dialog>
+
+<dialog id="dlg-settings" class="modal">
+  <form method="dialog" id="form-settings">
+    <div class="modal-head"><h2>Settings</h2><button type="button" class="icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+    <div class="grid settings-grid">
+      <label class="fld"><span>Brio Ember+ Host</span><input name="emberHost" class="mono" autocomplete="off"></label>
+      <label class="fld"><span>Port</span><input name="emberPort" class="mono" type="number" min="1" max="65535"></label>
+      <label class="fld"><span>X32 OSC Host</span><input name="x32Host" class="mono" autocomplete="off"></label>
+      <label class="fld"><span>Port</span><input name="x32Port" class="mono" type="number" min="1" max="65535"></label>
+    </div>
+    <div class="row settings-actions">
+      <button type="button" id="btn-reconnect-ember">Reconnect Brio</button>
+      <button type="button" id="btn-reconnect-x32">Reconnect X32</button>
+      <button type="button" id="btn-sync">Sync</button>
+    </div>
+    <div class="err mono" id="settings-err" hidden></div>
+    <div class="modal-foot"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

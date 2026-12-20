@@ -1,0 +1,23 @@
+[Unit]
+Description=Ember+ (Calrec Brio) to OSC (Behringer X32/M32) bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ember-bridge
+Group=ember-bridge
+WorkingDirectory=/opt/ember-x32-bridge
+Environment=PORT=8088
+Environment=CONFIG_FILE=/var/lib/ember-x32-bridge/config.json
+# Environment=SIM_MODE=1
+ExecStart=/usr/bin/node /opt/ember-x32-bridge/dist/src/index.js
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/ember-x32-bridge
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
